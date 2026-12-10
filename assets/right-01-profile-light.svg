@@ -12,17 +12,17 @@
   <rect x="446" y="18" width="12" height="182" fill="url(#r1-light-dots)"/>
 
   <rect x="2" y="18" width="94" height="26" fill="#111111"/>
-  <text x="49" y="35" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#ffffff">作者档案</text>
+  <text x="49" y="35" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#ffffff">作者档案</text>
   <text x="108" y="35" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="9.5" letter-spacing="1.4" fill="#666668">CHARACTER SHEET // 01</text>
 
-  <text x="20" y="76" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" font-size="25" font-weight="800" letter-spacing="0.4" fill="#111111">wax0629</text>
+  <text x="20" y="76" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="25" font-weight="800" letter-spacing="0.4" fill="#111111">wax0629</text>
   <text x="144" y="75" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="12" fill="#666668">/ Wax</text>
   <line x1="20" y1="88" x2="436" y2="88" stroke="#111111" stroke-width="1.2"/>
 
-  <text x="20" y="114" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" font-size="13.2" fill="#111111">喜欢看番、听专辑，</text>
-  <text x="20" y="136" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" font-size="13.2" fill="#111111">也喜欢把脑子里打转的念头亲手搓成代码。</text>
-  <text x="20" y="163" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" font-size="12.4" fill="#2c2c2e">白天和 Bug 斗智斗勇，晚上在终端里给现实世界</text>
-  <text x="20" y="183" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" font-size="12.4" fill="#2c2c2e">“加一点奇幻色彩”——想不通的干脆从零写一个。</text>
+  <text x="20" y="114" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="13.2" fill="#111111">喜欢看番、听专辑，</text>
+  <text x="20" y="136" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="13.2" fill="#111111">也喜欢把脑子里打转的念头亲手搓成代码。</text>
+  <text x="20" y="163" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="12.4" fill="#2c2c2e">白天和 Bug 斗智斗勇，晚上在终端里给现实世界</text>
+  <text x="20" y="183" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="12.4" fill="#2c2c2e">“加一点奇幻色彩”——想不通的干脆从零写一个。</text>
 
   <rect x="2" y="18" width="456" height="182" fill="none" stroke="#111111" stroke-width="2.2"/>
 </svg>

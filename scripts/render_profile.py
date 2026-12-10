@@ -2,25 +2,23 @@
 """
 Goodbye, Eri Two-Page Manga Spread GitHub Profile Generator for @wax0629 (v7).
 
-Left page:
-- assets/manga-4panel-{light,dark}.png (+ .svg source):
-  Original 4-panel manga page with surgically cleaned bubbles and top-aligned vertical Chinese copy.
-
-Right page (matching 4-panel manga tankōbon character sheet, locked pixel-flush top & bottom):
-- assets/right-01-profile-{light,dark}.svg : 作者档案
-- assets/right-02-eri-{light,dark}.svg     : 最近在折腾 · Eri (clickable)
-- assets/right-03-gear-{light,dark}.svg    : 常用武器 (Go / Python) & 日常循环
-- assets/stats-strip-{light,dark}.svg      : 近一年足迹 (auto-updated daily by GitHub Actions)
+Edit `profile.json` and commit — GitHub Actions automatically re-renders all Light/Dark assets!
+- Right-side 4 panels are pure vector SVG (zero external dependencies).
+- Left-side 4-panel manga PNG is only re-rasterized when `left_bubbles` or `assets/raw/original-page.jpg`
+  changes (tracked via `assets/.left-hash`), keeping right-only text edits super fast (~5s in CI).
 """
 
 from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import html
 import io
 import json
 import os
+import re
+import shutil
 import subprocess
 import urllib.request
 from collections import deque
@@ -28,11 +26,11 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
+CONFIG_PATH = ROOT / "profile.json"
 ASSETS_DIR = ROOT / "assets"
 RAW_DIR = ASSETS_DIR / "raw"
 STATS_CACHE = ASSETS_DIR / "stats-snapshot.json"
-
-DEFAULT_USER = "wax0629"
+LEFT_HASH_PATH = ASSETS_DIR / ".left-hash"
 
 THEMES = {
     "light": {
@@ -66,8 +64,8 @@ THEMES = {
 }
 
 FONT_MONO = "'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace"
-FONT_MANGA = "'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif"
-FONT_SANS = "-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif"
+FONT_MANGA = "'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif"
+FONT_SANS = "-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif"
 
 GRAPHQL_QUERY = """
 query($login: String!) {
@@ -91,6 +89,23 @@ query($login: String!) {
 
 def esc(text: str) -> str:
     return html.escape(str(text), quote=True)
+
+
+def load_config() -> dict[str, Any]:
+    return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+
+
+def compute_left_hash(cfg: dict[str, Any], raw_page: Path) -> str:
+    h = hashlib.sha256()
+    h.update(json.dumps(cfg.get("left_bubbles", {}), ensure_ascii=False, sort_keys=True).encode("utf-8"))
+    if raw_page.exists():
+        h.update(raw_page.read_bytes())
+    return h.hexdigest()[:16]
+
+
+def tokenize_vertical_column(text: str) -> list[str]:
+    """Split a vertical manga string into tokens, keeping short ASCII words ('Go', 'Agent', 'Star') together."""
+    return re.findall(r"[A-Za-z0-9]+|.", text)
 
 
 def fetch_github_stats(login: str) -> dict[str, Any]:
@@ -213,7 +228,7 @@ def prepare_cleaned_original_data_uri(src_path: Path) -> tuple[str, int, int]:
 
 
 def vertical_manga_columns(
-    columns: list[list[str]],
+    raw_columns: list[str],
     center_x: float,
     center_y: float,
     font_size: float = 16.0,
@@ -222,6 +237,7 @@ def vertical_manga_columns(
     fill: str = "#111111",
 ) -> str:
     """Typeset top-aligned right-to-left vertical Chinese manga dialogue."""
+    columns = [tokenize_vertical_column(c) for c in raw_columns]
     n_cols = len(columns)
     max_rows = max((len(c) for c in columns), default=1)
     rightmost_x = center_x + (n_cols - 1) * col_step / 2.0
@@ -252,41 +268,26 @@ def vertical_manga_columns(
     return "\n    ".join(parts)
 
 
-def render_manga_4panel_svg(mode: str, img_uri: str, w: int, h: int) -> str:
+def render_manga_4panel_svg(mode: str, cfg: dict[str, Any], img_uri: str, w: int, h: int) -> str:
     """Left page: original 4-panel manga page with custom vertical Chinese dialogue."""
     t = THEMES[mode]
+    b = cfg["left_bubbles"]
 
     lobe1_text = vertical_manga_columns(
-        [["谢", "谢", "你"], ["逛", "到"], ["我", "主", "页"]],
-        center_x=553,
-        center_y=33,
-        font_size=15.5,
-        col_step=25.5,
-        row_step=17.5,
+        b["panel1_top"], center_x=553, center_y=33, font_size=15.5, col_step=25.5, row_step=17.5
     )
     lobe2_text = vertical_manga_columns(
-        [["最", "近", "一", "直"], ["在", "研", "究"], ["Go", "语", "言"]],
-        center_x=544,
-        center_y=117,
-        font_size=15.5,
-        col_step=26.5,
-        row_step=17.8,
+        b["panel1_mid"], center_x=544, center_y=117, font_size=15.5, col_step=26.5, row_step=17.8
     )
+    lobe3_cols = b["panel1_bot"]
+    lobe3_step = 33.0 if len(lobe3_cols) <= 2 else 24.5
     lobe3_text = vertical_manga_columns(
-        [["还", "在", "手", "搓"], ["自", "己", "的", "Agent"]],
-        center_x=548,
-        center_y=203,
-        font_size=15.0,
-        col_step=33.0,
-        row_step=17.0,
+        lobe3_cols, center_x=548, center_y=203, font_size=15.0, col_step=lobe3_step, row_step=17.0
     )
+    p2_cols = b["panel2"]
+    p2_step = 36.0 if len(p2_cols) <= 2 else 27.0
     p2_text = vertical_manga_columns(
-        [["…", "那", "顺", "手"], ["点", "个", "Star", "？"]],
-        center_x=414,
-        center_y=387,
-        font_size=19.0,
-        col_step=36.0,
-        row_step=23.5,
+        p2_cols, center_x=414, center_y=387, font_size=19.0, col_step=p2_step, row_step=23.5
     )
 
     dim_rect = (
@@ -300,7 +301,7 @@ def render_manga_4panel_svg(mode: str, img_uri: str, w: int, h: int) -> str:
         else ""
     )
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="wax0629 — 4-panel manga intro">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{esc(cfg['user'])} — 4-panel manga intro">
   <rect x="0" y="0" width="{w}" height="{h}" fill="#ffffff"/>
   <image href="{img_uri}" x="0" y="0" width="{w}" height="{h}" preserveAspectRatio="none"/>
 
@@ -331,80 +332,84 @@ def manga_tone_defs(t: dict[str, str], pfx: str) -> str:
     """
 
 
-# Right-side 4 panels: W=460, total SVG height tuned to match left 666x1024 page (ratio 1.5375 -> 460*1.5375 = 707px)
-# Accounting for GitHub inline-img vertical gaps (~16px across 3 breaks at 400px width -> ~18px in SVG coords):
-# Total SVG height = 204 + 190 + 162 + 124 = 680 (+ ~18 inline spacing ≈ 698..707 -> pixel-flush top & bottom!)
-
-def render_right_01_profile_svg(mode: str) -> str:
-    """Right Panel 01: 作者档案 (top border at y=18 aligns flush with Left Panel 1's black top border)."""
+def render_right_01_profile_svg(mode: str, cfg: dict[str, Any]) -> str:
+    """Right Panel 01: 作者档案."""
     t = THEMES[mode]
+    p = cfg["profile"]
+    lines = (p.get("bio_lines") or []) + ["", "", "", ""]
     W, H = 460, 206
     fy, fh = 18, 182
     pfx = f"r1-{mode}"
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="wax0629 — Author Profile">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="{esc(p['handle'])} — Author Profile">
   <defs>{manga_tone_defs(t, pfx)}</defs>
 
   <rect x="2" y="{fy}" width="{W - 4}" height="{fh}" fill="{t['panel_bg']}"/>
   <rect x="{W - 14}" y="{fy}" width="12" height="{fh}" fill="url(#{pfx}-dots)"/>
 
   <rect x="2" y="{fy}" width="94" height="26" fill="{t['tag_bg']}"/>
-  <text x="49" y="{fy + 17}" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="{t['tag_fg']}">作者档案</text>
-  <text x="108" y="{fy + 17}" font-family="{FONT_MONO}" font-size="9.5" letter-spacing="1.4" fill="{t['muted']}">CHARACTER SHEET // 01</text>
+  <text x="49" y="{fy + 17}" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="{t['tag_fg']}">{esc(p['badge'])}</text>
+  <text x="108" y="{fy + 17}" font-family="{FONT_MONO}" font-size="9.5" letter-spacing="1.4" fill="{t['muted']}">{esc(p['meta'])}</text>
 
-  <text x="20" y="{fy + 58}" font-family="{FONT_SANS}" font-size="25" font-weight="800" letter-spacing="0.4" fill="{t['ink']}">wax0629</text>
-  <text x="144" y="{fy + 57}" font-family="{FONT_MONO}" font-size="12" fill="{t['muted']}">/ Wax</text>
+  <text x="20" y="{fy + 58}" font-family="{FONT_SANS}" font-size="25" font-weight="800" letter-spacing="0.4" fill="{t['ink']}">{esc(p['handle'])}</text>
+  <text x="144" y="{fy + 57}" font-family="{FONT_MONO}" font-size="12" fill="{t['muted']}">{esc(p['alias'])}</text>
   <line x1="20" y1="{fy + 70}" x2="{W - 24}" y2="{fy + 70}" stroke="{t['ink']}" stroke-width="1.2"/>
 
-  <text x="20" y="{fy + 96}" font-family="{FONT_SANS}" font-size="13.2" fill="{t['ink']}">喜欢看番、听专辑，</text>
-  <text x="20" y="{fy + 118}" font-family="{FONT_SANS}" font-size="13.2" fill="{t['ink']}">也喜欢把脑子里打转的念头亲手搓成代码。</text>
-  <text x="20" y="{fy + 145}" font-family="{FONT_SANS}" font-size="12.4" fill="{t['ink_soft']}">白天和 Bug 斗智斗勇，晚上在终端里给现实世界</text>
-  <text x="20" y="{fy + 165}" font-family="{FONT_SANS}" font-size="12.4" fill="{t['ink_soft']}">“加一点奇幻色彩”——想不通的干脆从零写一个。</text>
+  <text x="20" y="{fy + 96}" font-family="{FONT_SANS}" font-size="13.2" fill="{t['ink']}">{esc(lines[0])}</text>
+  <text x="20" y="{fy + 118}" font-family="{FONT_SANS}" font-size="13.2" fill="{t['ink']}">{esc(lines[1])}</text>
+  <text x="20" y="{fy + 145}" font-family="{FONT_SANS}" font-size="12.4" fill="{t['ink_soft']}">{esc(lines[2])}</text>
+  <text x="20" y="{fy + 165}" font-family="{FONT_SANS}" font-size="12.4" fill="{t['ink_soft']}">{esc(lines[3])}</text>
 
   <rect x="2" y="{fy}" width="{W - 4}" height="{fh}" fill="none" stroke="{t['border']}" stroke-width="2.2"/>
 </svg>
 """
 
 
-def render_right_02_eri_svg(mode: str) -> str:
+def render_right_02_eri_svg(mode: str, cfg: dict[str, Any]) -> str:
     """Right Panel 02: Clickable current-arc panel spotlighting Eri."""
     t = THEMES[mode]
+    m = cfg["mainline"]
+    lines = (m.get("desc_lines") or []) + ["", ""]
     W, H = 460, 192
     fy, fh = 2, 184
     pfx = f"r2-{mode}"
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Current Mainline — Eri">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Current Mainline — {esc(m['project'])}">
   <defs>{manga_tone_defs(t, pfx)}</defs>
 
   <rect x="2" y="{fy}" width="{W - 4}" height="{fh}" fill="{t['panel_bg']}"/>
   <rect x="2" y="{fy + fh - 10}" width="{W - 4}" height="10" fill="url(#{pfx}-hatch)"/>
 
   <rect x="2" y="{fy}" width="122" height="26" fill="{t['subtle_bg']}" stroke="{t['border']}" stroke-width="1.5"/>
-  <text x="15" y="{fy + 17}" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{t['ink']}">最近在折腾</text>
-  <text x="84" y="{fy + 16.5}" font-family="{FONT_MONO}" font-size="9" letter-spacing="0.8" fill="{t['muted']}">MAIN</text>
+  <text x="15" y="{fy + 17}" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{t['ink']}">{esc(m['badge'])}</text>
+  <text x="84" y="{fy + 16.5}" font-family="{FONT_MONO}" font-size="9" letter-spacing="0.8" fill="{t['muted']}">{esc(m['badge_en'])}</text>
 
   <path d="M 244 {fy + 8} H 442 V {fy + 30} H 244 L 234 {fy + 19} Z" fill="{t['subtle_bg']}" stroke="{t['ink']}" stroke-width="1.2"/>
-  <text x="344" y="{fy + 22.5}" text-anchor="middle" font-family="{FONT_SANS}" font-size="10.2" fill="{t['ink_soft']}">← 项目名字确实来自左边这位</text>
+  <text x="344" y="{fy + 22.5}" text-anchor="middle" font-family="{FONT_SANS}" font-size="10.2" fill="{t['ink_soft']}">{esc(m['note'])}</text>
 
-  <text x="20" y="{fy + 59}" font-family="{FONT_SANS}" font-size="22" font-weight="800" fill="{t['ink']}">Eri</text>
-  <text x="58" y="{fy + 57.5}" font-family="{FONT_MONO}" font-size="11" fill="{t['muted']}">// Go &amp; Agent</text>
-  <text x="{W - 20}" y="{fy + 57.5}" text-anchor="end" font-family="{FONT_MONO}" font-size="10.2" font-weight="700" fill="{t['ink']}"><tspan fill="{t['accent']}">●</tspan> 进行中</text>
+  <text x="20" y="{fy + 59}" font-family="{FONT_SANS}" font-size="22" font-weight="800" fill="{t['ink']}">{esc(m['project'])}</text>
+  <text x="58" y="{fy + 57.5}" font-family="{FONT_MONO}" font-size="11" fill="{t['muted']}">{esc(m['tagline'])}</text>
+  <text x="{W - 20}" y="{fy + 57.5}" text-anchor="end" font-family="{FONT_MONO}" font-size="10.2" font-weight="700" fill="{t['ink']}"><tspan fill="{t['accent']}">●</tspan> {esc(m['status'])}</text>
 
   <line x1="20" y1="{fy + 70}" x2="{W - 20}" y2="{fy + 70}" stroke="{t['rule']}" stroke-width="0.9"/>
 
-  <text x="20" y="{fy + 95}" font-family="{FONT_SANS}" font-size="13" fill="{t['ink']}">专注 Go 和 Agent 底层设计，正在慢慢打磨长期项目，</text>
-  <text x="20" y="{fy + 117}" font-family="{FONT_SANS}" font-size="13" fill="{t['ink']}">想做一套像拼积木一样自由裁剪的微内核与工作台。</text>
+  <text x="20" y="{fy + 95}" font-family="{FONT_SANS}" font-size="13" fill="{t['ink']}">{esc(lines[0])}</text>
+  <text x="20" y="{fy + 117}" font-family="{FONT_SANS}" font-size="13" fill="{t['ink']}">{esc(lines[1])}</text>
 
   <rect x="20" y="{fy + 135}" width="134" height="28" fill="{t['tag_bg']}"/>
-  <text x="87" y="{fy + 153}" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{t['tag_fg']}">进入 Eri 仓库 ↗</text>
-  <text x="168" y="{fy + 153}" font-family="{FONT_SANS}" font-size="11.5" fill="{t['muted']}">欢迎翻代码、聊想法，或者点个 Star</text>
+  <text x="87" y="{fy + 153}" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{t['tag_fg']}">{esc(m['cta'])}</text>
+  <text x="168" y="{fy + 153}" font-family="{FONT_SANS}" font-size="11.5" fill="{t['muted']}">{esc(m['cta_hint'])}</text>
 
   <rect x="2" y="{fy}" width="{W - 4}" height="{fh}" fill="none" stroke="{t['border']}" stroke-width="2.2"/>
 </svg>
 """
 
 
-def render_right_03_gear_svg(mode: str) -> str:
-    """Right Panel 03: 常用武器 (Go / Python) & 日常循环."""
+def render_right_03_gear_svg(mode: str, cfg: dict[str, Any]) -> str:
+    """Right Panel 03: 常用武器 & 日常循环."""
     t = THEMES[mode]
+    g = cfg["gear"]
+    lp = cfg["loop"]
+    focus = (g.get("focus_lines") or []) + ["", ""]
+    items = (lp.get("items") or []) + ["", "", "", ""]
     W, H = 460, 162
     fy, fh = 2, 154
     pfx = f"r3-{mode}"
@@ -414,49 +419,50 @@ def render_right_03_gear_svg(mode: str) -> str:
   <rect x="2" y="{fy}" width="{W - 4}" height="{fh}" fill="{t['panel_bg']}"/>
 
   <rect x="2" y="{fy}" width="110" height="25" fill="{t['subtle_bg']}" stroke="{t['border']}" stroke-width="1.5"/>
-  <text x="15" y="{fy + 16.5}" font-family="{FONT_SANS}" font-size="11.2" font-weight="700" fill="{t['ink']}">常用武器</text>
-  <text x="72" y="{fy + 16}" font-family="{FONT_MONO}" font-size="8.8" fill="{t['muted']}">GEAR</text>
+  <text x="15" y="{fy + 16.5}" font-family="{FONT_SANS}" font-size="11.2" font-weight="700" fill="{t['ink']}">{esc(g['badge'])}</text>
+  <text x="72" y="{fy + 16}" font-family="{FONT_MONO}" font-size="8.8" fill="{t['muted']}">{esc(g['badge_en'])}</text>
 
   <rect x="18" y="{fy + 41}" width="60" height="28" fill="{t['tag_bg']}"/>
-  <text x="48" y="{fy + 59.5}" text-anchor="middle" font-family="{FONT_MONO}" font-size="13.5" font-weight="700" fill="{t['tag_fg']}">Go</text>
+  <text x="48" y="{fy + 59.5}" text-anchor="middle" font-family="{FONT_MONO}" font-size="13.5" font-weight="700" fill="{t['tag_fg']}">{esc(g['primary_lang'])}</text>
 
   <rect x="88" y="{fy + 41}" width="82" height="28" fill="none" stroke="{t['ink']}" stroke-width="1.8"/>
-  <text x="129" y="{fy + 59.5}" text-anchor="middle" font-family="{FONT_MONO}" font-size="13.5" font-weight="700" fill="{t['ink']}">Python</text>
+  <text x="129" y="{fy + 59.5}" text-anchor="middle" font-family="{FONT_MONO}" font-size="13.5" font-weight="700" fill="{t['ink']}">{esc(g['secondary_lang'])}</text>
 
-  <text x="18" y="{fy + 96}" font-family="{FONT_SANS}" font-size="11.5" font-weight="600" fill="{t['muted']}">关注领域</text>
-  <text x="18" y="{fy + 117}" font-family="{FONT_SANS}" font-size="12.2" fill="{t['ink']}">Agent 运行时 · 可拼搭微内核</text>
-  <text x="18" y="{fy + 136}" font-family="{FONT_SANS}" font-size="12.2" fill="{t['ink_soft']}">顺手的本地工具</text>
+  <text x="18" y="{fy + 96}" font-family="{FONT_SANS}" font-size="11.5" font-weight="600" fill="{t['muted']}">{esc(g['focus_label'])}</text>
+  <text x="18" y="{fy + 117}" font-family="{FONT_SANS}" font-size="12.2" fill="{t['ink']}">{esc(focus[0])}</text>
+  <text x="18" y="{fy + 136}" font-family="{FONT_SANS}" font-size="12.2" fill="{t['ink_soft']}">{esc(focus[1])}</text>
 
   <line x1="234" y1="{fy}" x2="234" y2="{fy + fh}" stroke="{t['border']}" stroke-width="1.8"/>
 
   <rect x="234" y="{fy}" width="110" height="25" fill="{t['subtle_bg']}" stroke="{t['border']}" stroke-width="1.5"/>
-  <text x="247" y="{fy + 16.5}" font-family="{FONT_SANS}" font-size="11.2" font-weight="700" fill="{t['ink']}">日常循环</text>
-  <text x="304" y="{fy + 16}" font-family="{FONT_MONO}" font-size="8.8" fill="{t['muted']}">LOOP</text>
+  <text x="247" y="{fy + 16.5}" font-family="{FONT_SANS}" font-size="11.2" font-weight="700" fill="{t['ink']}">{esc(lp['badge'])}</text>
+  <text x="304" y="{fy + 16}" font-family="{FONT_MONO}" font-size="8.8" fill="{t['muted']}">{esc(lp['badge_en'])}</text>
 
   <rect x="{W - 12}" y="{fy}" width="10" height="{fh}" fill="url(#{pfx}-dots)"/>
 
   <text x="252" y="{fy + 55}" font-family="{FONT_MONO}" font-size="10" fill="{t['muted']}">01</text>
-  <text x="276" y="{fy + 55}" font-family="{FONT_SANS}" font-size="12.6" fill="{t['ink']}">写代码 / 啃 Go 与 Agent</text>
+  <text x="276" y="{fy + 55}" font-family="{FONT_SANS}" font-size="12.6" fill="{t['ink']}">{esc(items[0])}</text>
 
   <text x="252" y="{fy + 81}" font-family="{FONT_MONO}" font-size="10" fill="{t['muted']}">02</text>
-  <text x="276" y="{fy + 81}" font-family="{FONT_SANS}" font-size="12.6" fill="{t['ink']}">看番、看漫画</text>
+  <text x="276" y="{fy + 81}" font-family="{FONT_SANS}" font-size="12.6" fill="{t['ink']}">{esc(items[1])}</text>
 
   <text x="252" y="{fy + 107}" font-family="{FONT_MONO}" font-size="10" fill="{t['muted']}">03</text>
-  <text x="276" y="{fy + 107}" font-family="{FONT_SANS}" font-size="12.6" fill="{t['ink']}">听完整张专辑</text>
+  <text x="276" y="{fy + 107}" font-family="{FONT_SANS}" font-size="12.6" fill="{t['ink']}">{esc(items[2])}</text>
 
   <text x="252" y="{fy + 133}" font-family="{FONT_MONO}" font-size="10" fill="{t['muted']}">04</text>
-  <text x="276" y="{fy + 133}" font-family="{FONT_SANS}" font-size="12.6" fill="{t['ink_soft']}">重构昨天的自己</text>
+  <text x="276" y="{fy + 133}" font-family="{FONT_SANS}" font-size="12.6" fill="{t['ink_soft']}">{esc(items[3])}</text>
 
   <rect x="2" y="{fy}" width="{W - 4}" height="{fh}" fill="none" stroke="{t['border']}" stroke-width="2.2"/>
 </svg>
 """
 
 
-def render_stats_strip_svg(mode: str, stats: dict[str, Any]) -> str:
+def render_stats_strip_svg(mode: str, cfg: dict[str, Any], stats: dict[str, Any]) -> str:
     """Right Panel 04: Clickable manga-framed GitHub yearly contributions panel."""
     t = THEMES[mode]
+    a = cfg["activity"]
     W, H = 460, 122
-    fy, fh = 2, 110  # 10px bottom margin aligns flush with Left Panel 4's black bottom border!
+    fy, fh = 2, 110
     pfx = f"st-{mode}"
     rule = t["rule"]
 
@@ -471,12 +477,12 @@ def render_stats_strip_svg(mode: str, stats: dict[str, Any]) -> str:
   <rect x="2" y="{fy}" width="{W - 4}" height="{fh}" fill="{t['panel_bg']}"/>
 
   <rect x="2" y="{fy}" width="122" height="25" fill="{t['subtle_bg']}" stroke="{t['border']}" stroke-width="1.5"/>
-  <text x="15" y="{fy + 16.5}" font-family="{FONT_SANS}" font-size="11.2" font-weight="700" fill="{t['ink']}">近一年足迹</text>
-  <text x="84" y="{fy + 16}" font-family="{FONT_MONO}" font-size="8.8" fill="{t['muted']}">LOG</text>
-  <text x="{W - 18}" y="{fy + 16.5}" text-anchor="end" font-family="{FONT_SANS}" font-size="10.2" fill="{t['muted']}">查看全部公开仓库 ↗</text>
+  <text x="15" y="{fy + 16.5}" font-family="{FONT_SANS}" font-size="11.2" font-weight="700" fill="{t['ink']}">{esc(a['badge'])}</text>
+  <text x="84" y="{fy + 16}" font-family="{FONT_MONO}" font-size="8.8" fill="{t['muted']}">{esc(a['badge_en'])}</text>
+  <text x="{W - 18}" y="{fy + 16.5}" text-anchor="end" font-family="{FONT_SANS}" font-size="10.2" fill="{t['muted']}">{esc(a['link_hint'])}</text>
 
   <text x="20" y="{fy + 70}" font-family="{FONT_SANS}" font-size="27" font-weight="800" fill="{t['ink']}">{total_c}</text>
-  <text x="20" y="{fy + 90}" font-family="{FONT_SANS}" font-size="10.5" fill="{t['muted']}">次贡献（每日同步）</text>
+  <text x="20" y="{fy + 90}" font-family="{FONT_SANS}" font-size="10.5" fill="{t['muted']}">{esc(a['total_label'])}</text>
 
   <line x1="138" y1="{fy + 40}" x2="138" y2="{fy + 94}" stroke="{rule}" stroke-width="1"/>
 
@@ -496,11 +502,25 @@ def render_stats_strip_svg(mode: str, stats: dict[str, Any]) -> str:
 """
 
 
+def find_chrome() -> str | None:
+    candidates = [
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        shutil.which("google-chrome"),
+        shutil.which("google-chrome-stable"),
+        shutil.which("chromium"),
+        shutil.which("chromium-browser"),
+    ]
+    for c in candidates:
+        if c and Path(c).exists():
+            return c
+    return None
+
+
 def export_manga_png_from_svg(svg_path: Path, png_path: Path, w: int, h: int) -> None:
-    """Rasterize SVG to crisp 2x Retina PNG (locks in PingFang SC manga typography across all OSes)."""
-    chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    if not Path(chrome).exists():
-        return
+    """Rasterize SVG to crisp 2x Retina PNG across macOS and Ubuntu GitHub Actions."""
+    chrome = find_chrome()
+    if not chrome:
+        raise RuntimeError("No Chrome/Chromium binary found to rasterize manga PNG.")
     wrapper = svg_path.with_suffix(".tmp.html")
     wrapper.write_text(
         f'<!doctype html><html><body style="margin:0;padding:0;overflow:hidden;background:transparent;">'
@@ -512,6 +532,7 @@ def export_manga_png_from_svg(svg_path: Path, png_path: Path, w: int, h: int) ->
             [
                 chrome,
                 "--headless=new",
+                "--no-sandbox",
                 "--disable-gpu",
                 f"--window-size={w},{h}",
                 "--force-device-scale-factor=2",
@@ -534,38 +555,52 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Render Goodbye, Eri two-page manga GitHub profile (v7).")
     parser.add_argument("--live", action="store_true", help="Fetch live stats from GitHub GraphQL API.")
     parser.add_argument("--stats-only", action="store_true", help="Only re-render the dynamic stats strip SVG.")
-    parser.add_argument("--user", default=os.environ.get("GITHUB_USER", DEFAULT_USER), help="GitHub username.")
+    parser.add_argument("--check-left", action="store_true", help="Exit 0 if left manga needs rebuild, else 1.")
+    parser.add_argument("--force-left", action="store_true", help="Force re-rendering left manga PNG/SVG.")
+    parser.add_argument("--user", default=None, help="Override GitHub username.")
     args = parser.parse_args()
 
+    cfg = load_config()
+    login = args.user or os.environ.get("GITHUB_USER") or cfg["user"]
+    raw_page = RAW_DIR / "original-page.jpg"
+
+    current_left_hash = compute_left_hash(cfg, raw_page)
+    prev_left_hash = LEFT_HASH_PATH.read_text(encoding="utf-8").strip() if LEFT_HASH_PATH.exists() else ""
+    left_changed = args.force_left or (current_left_hash != prev_left_hash) or not (ASSETS_DIR / "manga-4panel-light.png").exists()
+
+    if args.check_left:
+        print("changed" if left_changed else "unchanged")
+        return 0 if left_changed else 1
+
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
-    stats = load_stats(live=args.live, login=args.user)
+    stats = load_stats(live=args.live, login=login)
 
     for mode in ("light", "dark"):
         (ASSETS_DIR / f"stats-strip-{mode}.svg").write_text(
-            render_stats_strip_svg(mode, stats), encoding="utf-8"
+            render_stats_strip_svg(mode, cfg, stats), encoding="utf-8"
         )
 
     if not args.stats_only:
         for mode in ("light", "dark"):
             (ASSETS_DIR / f"right-01-profile-{mode}.svg").write_text(
-                render_right_01_profile_svg(mode), encoding="utf-8"
+                render_right_01_profile_svg(mode, cfg), encoding="utf-8"
             )
             (ASSETS_DIR / f"right-02-eri-{mode}.svg").write_text(
-                render_right_02_eri_svg(mode), encoding="utf-8"
+                render_right_02_eri_svg(mode, cfg), encoding="utf-8"
             )
             (ASSETS_DIR / f"right-03-gear-{mode}.svg").write_text(
-                render_right_03_gear_svg(mode), encoding="utf-8"
+                render_right_03_gear_svg(mode, cfg), encoding="utf-8"
             )
 
-        raw_page = RAW_DIR / "original-page.jpg"
-        if raw_page.exists():
+        if left_changed and raw_page.exists():
             img_uri, w, h = prepare_cleaned_original_data_uri(raw_page)
             for mode in ("light", "dark"):
                 svg_path = ASSETS_DIR / f"manga-4panel-{mode}.svg"
                 svg_path.write_text(
-                    render_manga_4panel_svg(mode, img_uri, w, h), encoding="utf-8"
+                    render_manga_4panel_svg(mode, cfg, img_uri, w, h), encoding="utf-8"
                 )
                 export_manga_png_from_svg(svg_path, ASSETS_DIR / f"manga-4panel-{mode}.png", w, h)
+            LEFT_HASH_PATH.write_text(current_left_hash + "\n", encoding="utf-8")
 
     print("Rendered v7 two-page manga profile assets successfully.")
     return 0

@@ -1,0 +1,62 @@
+{
+  "user": "wax0629",
+  "left_bubbles": {
+    "panel1_top": ["谢谢你", "逛到", "我主页"],
+    "panel1_mid": ["最近一直", "在研究", "Go语言"],
+    "panel1_bot": ["还在手搓", "自己的Agent"],
+    "panel2": ["…那顺手", "点个Star？"]
+  },
+  "profile": {
+    "badge": "作者档案",
+    "meta": "CHARACTER SHEET // 01",
+    "handle": "wax0629",
+    "alias": "/ Wax",
+    "bio_lines": [
+      "喜欢看番、听专辑，",
+      "也喜欢把脑子里打转的念头亲手搓成代码。",
+      "白天和 Bug 斗智斗勇，晚上在终端里给现实世界",
+      "“加一点奇幻色彩”——想不通的干脆从零写一个。"
+    ]
+  },
+  "mainline": {
+    "badge": "最近在折腾",
+    "badge_en": "MAIN",
+    "note": "← 项目名字确实来自左边这位",
+    "project": "Eri",
+    "tagline": "// Go & Agent",
+    "status": "进行中",
+    "desc_lines": [
+      "专注 Go 和 Agent 底层设计，正在慢慢打磨长期项目，",
+      "想做一套像拼积木一样自由裁剪的微内核与工作台。"
+    ],
+    "cta": "进入 Eri 仓库 ↗",
+    "cta_hint": "欢迎翻代码、聊想法，或者点个 Star"
+  },
+  "gear": {
+    "badge": "常用武器",
+    "badge_en": "GEAR",
+    "primary_lang": "Go",
+    "secondary_lang": "Python",
+    "focus_label": "关注领域",
+    "focus_lines": [
+      "Agent 运行时 · 可拼搭微内核",
+      "顺手的本地工具"
+    ]
+  },
+  "loop": {
+    "badge": "日常循环",
+    "badge_en": "LOOP",
+    "items": [
+      "写代码 / 啃 Go 与 Agent",
+      "看番、看漫画",
+      "听完整张专辑",
+      "重构昨天的自己"
+    ]
+  },
+  "activity": {
+    "badge": "近一年足迹",
+    "badge_en": "LOG",
+    "link_hint": "查看全部公开仓库 ↗",
+    "total_label": "次贡献（每日同步）"
+  }
+}
