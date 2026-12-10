@@ -1,22 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="460" height="74" viewBox="0 0 460 74" role="img" aria-label="GitHub Yearly Contributions">
-  <rect x="1" y="1" width="458" height="72" fill="#13171e" stroke="#d8dde6" stroke-width="1.8"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="122" viewBox="0 0 460 122" role="img" aria-label="GitHub Yearly Contributions">
+  <defs>
+    <pattern id="st-dark-dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <circle cx="2" cy="2" r="0.95" fill="#eceef2" opacity="0.14"/>
+    </pattern>
+    <pattern id="st-dark-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+      <line x1="0" y1="0" x2="0" y2="6" stroke="#eceef2" stroke-width="0.9" opacity="0.13"/>
+    </pattern>
+    </defs>
 
-  <!-- Hero total -->
-  <text x="18" y="42" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" font-size="25" font-weight="800" fill="#eceef2">1,582</text>
-  <text x="18" y="59" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" font-size="10.2" fill="#8b949e">近一年贡献</text>
+  <rect x="2" y="2" width="456" height="110" fill="#13171e"/>
 
-  <!-- Vertical divider -->
-  <line x1="126" y1="14" x2="126" y2="60" stroke="#2a303c" stroke-width="1"/>
+  <rect x="2" y="2" width="122" height="25" fill="#1a1f28" stroke="#d8dde6" stroke-width="1.5"/>
+  <text x="15" y="18.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" font-size="11.2" font-weight="700" fill="#eceef2">近一年足迹</text>
+  <text x="84" y="18" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.8" fill="#8b949e">LOG</text>
+  <text x="442" y="18.5" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" font-size="10.2" fill="#8b949e">查看全部公开仓库 ↗</text>
 
-  <!-- 3 clean tabular counters -->
-  <text x="148" y="37" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" font-size="17" font-weight="700" fill="#eceef2">700</text>
-  <text x="148" y="55" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="9.5" fill="#8b949e">COMMITS</text>
+  <text x="20" y="72" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" font-size="27" font-weight="800" fill="#eceef2">1,588</text>
+  <text x="20" y="92" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" font-size="10.5" fill="#8b949e">次贡献（每日同步）</text>
 
-  <line x1="242" y1="18" x2="242" y2="56" stroke="#2a303c" stroke-width="0.8"/>
-  <text x="262" y="37" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" font-size="17" font-weight="700" fill="#eceef2">351</text>
-  <text x="262" y="55" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="9.5" fill="#8b949e">PULL REQ</text>
+  <line x1="138" y1="42" x2="138" y2="96" stroke="#2b313d" stroke-width="1"/>
 
-  <line x1="354" y1="18" x2="354" y2="56" stroke="#2a303c" stroke-width="0.8"/>
-  <text x="374" y="37" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" font-size="17" font-weight="700" fill="#eceef2">423</text>
-  <text x="374" y="55" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="9.5" fill="#8b949e">ISSUES</text>
+  <text x="158" y="69" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" font-size="18" font-weight="700" fill="#eceef2">705</text>
+  <text x="158" y="90" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="9.5" fill="#8b949e">COMMITS</text>
+
+  <line x1="252" y1="46" x2="252" y2="92" stroke="#2b313d" stroke-width="0.8"/>
+  <text x="272" y="69" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" font-size="18" font-weight="700" fill="#eceef2">351</text>
+  <text x="272" y="90" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="9.5" fill="#8b949e">PULL REQ</text>
+
+  <line x1="362" y1="46" x2="362" y2="92" stroke="#2b313d" stroke-width="0.8"/>
+  <text x="382" y="69" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" font-size="18" font-weight="700" fill="#eceef2">423</text>
+  <text x="382" y="90" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="9.5" fill="#8b949e">ISSUES</text>
+
+  <rect x="2" y="2" width="456" height="110" fill="none" stroke="#d8dde6" stroke-width="2.2"/>
 </svg>
