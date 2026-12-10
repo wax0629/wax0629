@@ -15,7 +15,7 @@
 <p>白天和 Bug 斗智斗勇，晚上在终端里给现实世界“加一点奇幻色彩”。如果一个想法反复挥之不去，干脆就从零写一个出来。</p>
 <h4>最近在折腾</h4>
 <ul>
-<li><strong>Go &amp; Agent</strong>：一头扎进了 Go 语言和 Agent 底层设计，正在慢慢打磨自己的长期项目 <a href="https://github.com/wax0629/Eri"><strong>Eri</strong></a>——想做一套可以像拼积木一样自由裁剪的 Agent 微内核与工作台（项目名字确实来自左边这位）。</li>
+<li><strong>Go &amp; Agent</strong>：go 和 Agent 底层设计，正在慢慢打磨自己的长期项目 <a href="https://github.com/wax0629/Eri"><strong>Eri</strong></a>——想做一套可以像拼积木一样自由裁剪的 Agent 微内核与工作台（项目名字确实来自左边这位）。</li>
 <li><strong>日常循环</strong>：写代码、看漫画、听专辑、重构昨天的自己。</li>
 </ul>
 <h4>常用武器</h4>
