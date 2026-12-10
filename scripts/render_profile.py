@@ -355,6 +355,41 @@ def render_stats_strip_svg(mode: str, stats: dict[str, Any]) -> str:
 """
 
 
+def export_manga_png_from_svg(svg_path: Path, png_path: Path, w: int, h: int) -> None:
+    """Rasterize SVG to crisp 2x Retina PNG (locks in PingFang SC manga typography across all OSes)."""
+    chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    if not Path(chrome).exists():
+        return
+    wrapper = svg_path.with_suffix(".tmp.html")
+    wrapper.write_text(
+        f'<!doctype html><html><body style="margin:0;padding:0;overflow:hidden;background:transparent;">'
+        f'<img src="{svg_path.name}" width="{w}" height="{h}" style="display:block;"/></body></html>',
+        encoding="utf-8",
+    )
+    try:
+        subprocess.run(
+            [
+                chrome,
+                "--headless=new",
+                "--disable-gpu",
+                f"--window-size={w},{h}",
+                "--force-device-scale-factor=2",
+                f"--screenshot={png_path}",
+                f"file://{wrapper}",
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        # Convert cleanly to optimized grayscale PNG (sharp lines, tiny footprint)
+        from PIL import Image
+
+        img = Image.open(png_path).convert("L")
+        img.save(png_path, format="PNG", optimize=True)
+    finally:
+        wrapper.unlink(missing_ok=True)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Render Goodbye, Eri manga spread GitHub profile.")
     parser.add_argument("--live", action="store_true", help="Fetch live stats from GitHub GraphQL API.")
@@ -375,9 +410,11 @@ def main() -> int:
         if raw_page.exists():
             img_uri, w, h = prepare_cleaned_original_data_uri(raw_page)
             for mode in ("light", "dark"):
-                (ASSETS_DIR / f"manga-4panel-{mode}.svg").write_text(
+                svg_path = ASSETS_DIR / f"manga-4panel-{mode}.svg"
+                svg_path.write_text(
                     render_manga_4panel_svg(mode, img_uri, w, h), encoding="utf-8"
                 )
+                export_manga_png_from_svg(svg_path, ASSETS_DIR / f"manga-4panel-{mode}.png", w, h)
 
     print("Rendered v6 profile assets successfully.")
     return 0
