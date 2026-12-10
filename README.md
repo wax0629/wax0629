@@ -11,7 +11,7 @@
 </td>
 <td width="52%" valign="top">
 <h3>wax0629 · Wax</h3>
-<p>喜欢看藤本树、听完整张独立专辑，也喜欢把脑子里打转的念头亲手搓成代码。</p>
+<p>喜欢看番、听专辑，也喜欢把脑子里打转的念头亲手搓成代码。</p>
 <p>白天和 Bug 斗智斗勇，晚上在终端里给现实世界“加一点奇幻色彩”。如果一个想法反复挥之不去，干脆就从零写一个出来。</p>
 <h4>最近在折腾</h4>
 <ul>
@@ -21,7 +21,7 @@
 <h4>常用武器</h4>
 <ul>
 <li><strong>主力语言</strong>：<code>Go</code> · <code>Python</code></li>
-<li><strong>关注领域</strong>：Agent 运行时、可裁剪微内核、顺手的本地工具</li>
+<li><strong>关注领域</strong>：Agent 运行时、可拼搭微内核、顺手的本地工具</li>
 </ul>
 <h4>传送门</h4>
 <p>正在主力推进 <a href="https://github.com/wax0629/Eri"><strong>Eri ↗</strong></a>，欢迎翻代码、聊想法，或者点个 Star。<br /><sub><a href="https://github.com/wax0629?tab=repositories">查看全部公开仓库</a></sub></p>
