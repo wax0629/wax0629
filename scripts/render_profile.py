@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import datetime
 import hashlib
 import html
 import io
@@ -67,24 +68,31 @@ FONT_MONO = "'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospa
 FONT_MANGA = "'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif"
 FONT_SANS = "-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif"
 
-GRAPHQL_QUERY = """
-query($login: String!) {
-  user(login: $login) {
-    login
-    repositories(first: 30, privacy: PUBLIC, isFork: false) {
-      totalCount
-    }
-    contributionsCollection {
-      contributionCalendar {
-        totalContributions
-      }
-      totalCommitContributions
-      totalPullRequestContributions
-      totalIssueContributions
-    }
-  }
+CONTRIB_MANGA_STYLES = {
+    "light": {
+        "lv0": "#f5f5f3",
+        "lv0_stroke": "#ddddda",
+        "lv1_bg": "#d8d8d6",
+        "lv1_ink": "#666668",
+        "lv2_bg": "#a6a6a8",
+        "lv2_ink": "#38383a",
+        "lv3": "#4c4c4e",
+        "lv4": "#111111",
+        "cell_stroke": "rgba(17,17,17,0.16)",
+    },
+    "dark": {
+        "lv0": "#181d26",
+        "lv0_stroke": "#28303e",
+        "lv1_bg": "#323d4f",
+        "lv1_ink": "#7e8ea8",
+        "lv2_bg": "#5d6c85",
+        "lv2_ink": "#b8c5d9",
+        "lv3": "#adb8c9",
+        "lv4": "#eceef2",
+        "cell_stroke": "rgba(236,238,242,0.14)",
+    },
 }
-"""
+MONTH_ABBR = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
 def esc(text: str) -> str:
@@ -109,34 +117,48 @@ def tokenize_vertical_column(text: str) -> list[str]:
 
 
 def fetch_github_stats(login: str) -> dict[str, Any]:
-    token = os.environ.get("GITHUB_TOKEN")
-    if token:
-        payload = json.dumps({"query": GRAPHQL_QUERY, "variables": {"login": login}}).encode("utf-8")
-        req = urllib.request.Request(
-            "https://api.github.com/graphql",
-            data=payload,
-            headers={
-                "Authorization": f"bearer {token}",
-                "Content-Type": "application/json",
-                "User-Agent": "wax0629-profile-renderer",
-            },
-        )
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            raw = json.loads(resp.read().decode("utf-8"))
-    else:
-        cmd = ["gh", "api", "graphql", "-f", f"query={GRAPHQL_QUERY}", "-f", f"login={login}"]
-        out = subprocess.check_output(cmd, text=True)
-        raw = json.loads(out)
+    """Fetch exact public-profile contribution graph & total directly from GitHub's contributions endpoint.
 
-    user = raw["data"]["user"]
-    cc = user["contributionsCollection"]
+    This requires no PAT/OAuth token and matches the exact green contribution graph shown on the user's
+    GitHub profile (including private/org contribution counts when enabled on the profile).
+    """
+    req = urllib.request.Request(
+        f"https://github.com/users/{login}/contributions",
+        headers={"User-Agent": "wax0629-profile-renderer"},
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        page = resp.read().decode("utf-8")
+
+    total_m = re.search(r"([0-9,]+)\s+contributions?\s+in the last year", page)
+    if not total_m:
+        raise RuntimeError(f"Could not parse yearly contribution total for {login}")
+    total_contributions = int(total_m.group(1).replace(",", ""))
+
+    cells: list[tuple[str, int]] = []
+    for m in re.finditer(r'<td\b[^>]*data-date="(\d{4}-\d{2}-\d{2})"[^>]*>', page):
+        tag = m.group(0)
+        lv_m = re.search(r'data-level="([0-4])"', tag)
+        if lv_m:
+            cells.append((m.group(1), int(lv_m.group(1))))
+    if not cells:
+        raise RuntimeError(f"Could not parse contribution calendar cells for {login}")
+
+    cells.sort(key=lambda item: item[0])
+    start_date = datetime.date.fromisoformat(cells[0][0])
+    end_date = datetime.date.fromisoformat(cells[-1][0])
+    day_map = {dt: lv for dt, lv in cells}
+    total_days = (end_date - start_date).days + 1
+    levels = "".join(
+        str(day_map.get((start_date + datetime.timedelta(days=i)).isoformat(), 0))
+        for i in range(total_days)
+    )
+
     return {
-        "login": user["login"],
-        "public_repos": user["repositories"]["totalCount"],
-        "total_contributions": cc["contributionCalendar"]["totalContributions"],
-        "commits": cc["totalCommitContributions"],
-        "prs": cc["totalPullRequestContributions"],
-        "issues": cc["totalIssueContributions"],
+        "login": login,
+        "total_contributions": total_contributions,
+        "start_date": start_date.isoformat(),
+        "end_date": end_date.isoformat(),
+        "levels": levels,
     }
 
 
@@ -457,45 +479,140 @@ def render_right_03_gear_svg(mode: str, cfg: dict[str, Any]) -> str:
 """
 
 
+def _build_contribution_weeks(stats: dict[str, Any]) -> list[list[tuple[datetime.date, int] | None]]:
+    """Expand compact start_date + levels string into GitHub's Sunday-start week columns."""
+    start_str = stats.get("start_date")
+    levels = stats.get("levels", "")
+    if not start_str or not levels:
+        return []
+    start_date = datetime.date.fromisoformat(start_str)
+    weeks: list[list[tuple[datetime.date, int] | None]] = []
+    cur_week: list[tuple[datetime.date, int] | None] = [None] * 7
+    for idx, ch in enumerate(levels):
+        day = start_date + datetime.timedelta(days=idx)
+        row = (day.weekday() + 1) % 7  # Sunday = 0 .. Saturday = 6
+        if idx > 0 and row == 0:
+            weeks.append(cur_week)
+            cur_week = [None] * 7
+        cur_week[row] = (day, max(0, min(4, int(ch))))
+    if any(cell is not None for cell in cur_week):
+        weeks.append(cur_week)
+    return weeks
+
+
 def render_stats_strip_svg(mode: str, cfg: dict[str, Any], stats: dict[str, Any]) -> str:
-    """Right Panel 04: Clickable manga-framed GitHub yearly contributions panel."""
+    """Right Panel 04: Clickable manga-framed GitHub yearly contribution heatmap panel (screentone ink style)."""
     t = THEMES[mode]
     a = cfg["activity"]
+    cs = CONTRIB_MANGA_STYLES[mode]
     W, H = 460, 122
     fy, fh = 2, 110
     pfx = f"st-{mode}"
-    rule = t["rule"]
 
     total_c = f"{int(stats.get('total_contributions', 0)):,}"
-    commits = f"{int(stats.get('commits', 0)):,}"
-    prs = f"{int(stats.get('prs', 0)):,}"
-    issues = f"{int(stats.get('issues', 0)):,}"
+    total_label = a.get("total_label", "次贡献")
+    sync_note = a.get("sync_note", "每 6 小时自动同步")
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="GitHub Yearly Contributions">
-  <defs>{manga_tone_defs(t, pfx)}</defs>
+    # 5-level manga screentone & ink fills: paper -> halftone dots -> diagonal hatch -> charcoal -> solid ink
+    level_fills = [
+        cs["lv0"],
+        f"url(#{pfx}-lv1)",
+        f"url(#{pfx}-lv2)",
+        cs["lv3"],
+        cs["lv4"],
+    ]
+    screentone_defs = f"""
+    <pattern id="{pfx}-lv1" width="3" height="3" patternUnits="userSpaceOnUse">
+      <rect width="3" height="3" fill="{cs['lv1_bg']}"/>
+      <circle cx="1.5" cy="1.5" r="0.72" fill="{cs['lv1_ink']}"/>
+    </pattern>
+    <pattern id="{pfx}-lv2" width="3.5" height="3.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="3.5" height="3.5" fill="{cs['lv2_bg']}"/>
+      <line x1="0" y1="0" x2="0" y2="3.5" stroke="{cs['lv2_ink']}" stroke-width="1.05"/>
+    </pattern>"""
+
+    weeks = _build_contribution_weeks(stats)
+    num_weeks = max(len(weeks), 1)
+    grid_x0 = 38.0
+    grid_x1 = 444.0
+    pitch_x = (grid_x1 - grid_x0) / num_weeks
+    cell_gap = 1.65
+    cell_size = min(6.0, pitch_x - cell_gap)
+    pitch_y = 7.45
+    grid_y0 = float(fy + 43)
+
+    # Month labels aligned to the first week containing a new month (matching GitHub's header spacing)
+    month_nodes: list[str] = []
+    last_month = None
+    last_label_col = -10
+    for col, week in enumerate(weeks):
+        first_day = next((item[0] for item in week if item is not None), None)
+        if first_day is None:
+            continue
+        if first_day.month != last_month:
+            if col - last_label_col >= 3 and col <= num_weeks - 2:
+                mx = grid_x0 + col * pitch_x
+                month_nodes.append(
+                    f'  <text x="{mx:.1f}" y="{fy + 38.5:.1f}" font-family="{FONT_MONO}" '
+                    f'font-size="7.8" fill="{t["muted"]}">{MONTH_ABBR[first_day.month]}</text>'
+                )
+                last_label_col = col
+            last_month = first_day.month
+
+    # Weekday labels (Mon / Wed / Fri)
+    weekday_nodes = []
+    for row_idx, label in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
+        wy = grid_y0 + row_idx * pitch_y + cell_size - 0.6
+        weekday_nodes.append(
+            f'  <text x="14" y="{wy:.1f}" font-family="{FONT_MONO}" font-size="7.4" fill="{t["muted"]}">{label}</text>'
+        )
+
+    # Heatmap cells (sharp manga-cut 0.5px corner radius)
+    rect_nodes: list[str] = []
+    for col, week in enumerate(weeks):
+        cx = grid_x0 + col * pitch_x
+        for row, item in enumerate(week):
+            if item is None:
+                continue
+            _, lv = item
+            cy = grid_y0 + row * pitch_y
+            stroke = cs["lv0_stroke"] if lv == 0 else cs["cell_stroke"]
+            rect_nodes.append(
+                f'  <rect x="{cx:.1f}" y="{cy:.1f}" width="{cell_size:.1f}" height="{cell_size:.1f}" '
+                f'rx="0.5" fill="{level_fills[lv]}" stroke="{stroke}" stroke-width="0.45"/>'
+            )
+
+    # Bottom Less [0..4] More legend
+    legend_y = fy + 99.0
+    legend_box = 5.6
+    legend_step = 7.4
+    legend_start_x = 381.0
+    legend_rects = [
+        f'  <rect x="{legend_start_x + i * legend_step:.1f}" y="{legend_y:.1f}" width="{legend_box:.1f}" '
+        f'height="{legend_box:.1f}" rx="0.5" fill="{level_fills[i]}" stroke="{cs["lv0_stroke"] if i == 0 else cs["cell_stroke"]}" stroke-width="0.45"/>'
+        for i in range(5)
+    ]
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="GitHub Yearly Contributions: {total_c}">
+  <defs>{manga_tone_defs(t, pfx)}{screentone_defs}</defs>
 
   <rect x="2" y="{fy}" width="{W - 4}" height="{fh}" fill="{t['panel_bg']}"/>
 
   <rect x="2" y="{fy}" width="122" height="25" fill="{t['subtle_bg']}" stroke="{t['border']}" stroke-width="1.5"/>
   <text x="15" y="{fy + 16.5}" font-family="{FONT_SANS}" font-size="11.2" font-weight="700" fill="{t['ink']}">{esc(a['badge'])}</text>
   <text x="84" y="{fy + 16}" font-family="{FONT_MONO}" font-size="8.8" fill="{t['muted']}">{esc(a['badge_en'])}</text>
-  <text x="{W - 18}" y="{fy + 16.5}" text-anchor="end" font-family="{FONT_SANS}" font-size="10.2" fill="{t['muted']}">{esc(a['link_hint'])}</text>
 
-  <text x="20" y="{fy + 70}" font-family="{FONT_SANS}" font-size="27" font-weight="800" fill="{t['ink']}">{total_c}</text>
-  <text x="20" y="{fy + 90}" font-family="{FONT_SANS}" font-size="10.5" fill="{t['muted']}">{esc(a['total_label'])}</text>
+  <text x="135" y="{fy + 17.5}" font-family="{FONT_SANS}" font-size="13.5" font-weight="800" fill="{t['ink']}">{total_c}<tspan font-size="10" font-weight="500" fill="{t['muted']}"> {esc(total_label)}</tspan></text>
+  <text x="{W - 16}" y="{fy + 16.5}" text-anchor="end" font-family="{FONT_SANS}" font-size="10" fill="{t['muted']}">{esc(a['link_hint'])}</text>
 
-  <line x1="138" y1="{fy + 40}" x2="138" y2="{fy + 94}" stroke="{rule}" stroke-width="1"/>
+{chr(10).join(month_nodes)}
+{chr(10).join(weekday_nodes)}
+{chr(10).join(rect_nodes)}
 
-  <text x="158" y="{fy + 67}" font-family="{FONT_SANS}" font-size="18" font-weight="700" fill="{t['ink']}">{commits}</text>
-  <text x="158" y="{fy + 88}" font-family="{FONT_MONO}" font-size="9.5" fill="{t['muted']}">COMMITS</text>
-
-  <line x1="252" y1="{fy + 44}" x2="252" y2="{fy + 90}" stroke="{rule}" stroke-width="0.8"/>
-  <text x="272" y="{fy + 67}" font-family="{FONT_SANS}" font-size="18" font-weight="700" fill="{t['ink']}">{prs}</text>
-  <text x="272" y="{fy + 88}" font-family="{FONT_MONO}" font-size="9.5" fill="{t['muted']}">PULL REQ</text>
-
-  <line x1="362" y1="{fy + 44}" x2="362" y2="{fy + 90}" stroke="{rule}" stroke-width="0.8"/>
-  <text x="382" y="{fy + 67}" font-family="{FONT_SANS}" font-size="18" font-weight="700" fill="{t['ink']}">{issues}</text>
-  <text x="382" y="{fy + 88}" font-family="{FONT_MONO}" font-size="9.5" fill="{t['muted']}">ISSUES</text>
+  <text x="{grid_x0:.0f}" y="{fy + 104.2:.1f}" font-family="{FONT_SANS}" font-size="7.8" fill="{t['muted']}">{esc(sync_note)}</text>
+  <text x="{legend_start_x - 5:.1f}" y="{fy + 104.2:.1f}" text-anchor="end" font-family="{FONT_MONO}" font-size="7.2" fill="{t['muted']}">Less</text>
+{chr(10).join(legend_rects)}
+  <text x="{legend_start_x + 5 * legend_step + 2:.1f}" y="{fy + 104.2:.1f}" font-family="{FONT_MONO}" font-size="7.2" fill="{t['muted']}">More</text>
 
   <rect x="2" y="{fy}" width="{W - 4}" height="{fh}" fill="none" stroke="{t['border']}" stroke-width="2.2"/>
 </svg>

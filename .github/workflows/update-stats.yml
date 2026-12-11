@@ -8,7 +8,7 @@ on:
       - "scripts/render_profile.py"
       - "assets/raw/**"
   schedule:
-    - cron: "0 18 * * *" # Daily at 02:00 CST (18:00 UTC)
+    - cron: "23 */6 * * *" # Every 6 hours off-peak (02:23 / 08:23 / 14:23 / 20:23 CST)
   workflow_dispatch:
 
 permissions:
@@ -20,14 +20,14 @@ concurrency:
 
 jobs:
   render:
-    if: github.actor != 'github-actions[bot]'
+    if: github.event_name != 'push' || github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 

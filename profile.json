@@ -57,6 +57,7 @@
     "badge": "近一年足迹",
     "badge_en": "LOG",
     "link_hint": "查看全部公开仓库 ↗",
-    "total_label": "次贡献（每日同步）"
+    "total_label": "次贡献",
+    "sync_note": "每 6 小时自动同步"
   }
 }
