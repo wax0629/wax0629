@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="460" height="162" viewBox="0 0 460 162" role="img" aria-label="Stack and Daily Loop">
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="198" viewBox="0 0 460 198" role="img" aria-label="Stack and Contact">
   <defs>
     <pattern id="r3-light-dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
       <circle cx="2" cy="2" r="0.95" fill="#111111" opacity="0.14"/>
@@ -8,41 +8,46 @@
     </pattern>
     </defs>
 
-  <rect x="2" y="2" width="456" height="154" fill="#ffffff"/>
+  <rect x="2" y="2" width="456" height="190" fill="#ffffff"/>
 
   <rect x="2" y="2" width="110" height="25" fill="#f5f5f4" stroke="#111111" stroke-width="1.5"/>
   <text x="15" y="18.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="11.2" font-weight="700" fill="#111111">常用武器</text>
   <text x="72" y="18" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.8" fill="#666668">GEAR</text>
 
-  <rect x="18" y="43" width="60" height="28" fill="#111111"/>
-  <text x="48" y="61.5" text-anchor="middle" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="13.5" font-weight="700" fill="#ffffff">Go</text>
+  <rect x="18" y="44" width="60" height="28" fill="#111111"/>
+  <text x="48" y="62.5" text-anchor="middle" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="13.5" font-weight="700" fill="#ffffff">Go</text>
 
-  <rect x="88" y="43" width="82" height="28" fill="none" stroke="#111111" stroke-width="1.8"/>
-  <text x="129" y="61.5" text-anchor="middle" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="13.5" font-weight="700" fill="#111111">Python</text>
+  <rect x="88" y="44" width="82" height="28" fill="none" stroke="#111111" stroke-width="1.8"/>
+  <text x="129" y="62.5" text-anchor="middle" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="13.5" font-weight="700" fill="#111111">Python</text>
 
-  <text x="18" y="98" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="11.5" font-weight="600" fill="#666668">关注领域</text>
-  <text x="18" y="119" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="12.2" fill="#111111">Agent 运行时 · 可拼搭微内核</text>
-  <text x="18" y="138" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="12.2" fill="#2c2c2e">顺手的本地工具</text>
+  <text x="18" y="100" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="11.2" font-weight="600" fill="#666668">关注方向</text>
+  <line x1="18" y1="108" x2="206" y2="108" stroke="#dcdcdc" stroke-width="0.9"/>
+  <text x="18" y="129" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="11.8" fill="#111111">Agent 运行时 · 可拼搭微内核</text>
+  <text x="18" y="151" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="11.8" fill="#2c2c2e">CLI · SQLite · 顺手的本地工具</text>
+  <text x="18" y="173" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="11.8" fill="#2c2c2e">工程化与 AI 工作流</text>
 
-  <line x1="234" y1="2" x2="234" y2="156" stroke="#111111" stroke-width="1.8"/>
+  <line x1="224" y1="2" x2="224" y2="192" stroke="#111111" stroke-width="1.8"/>
 
-  <rect x="234" y="2" width="110" height="25" fill="#f5f5f4" stroke="#111111" stroke-width="1.5"/>
-  <text x="247" y="18.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="11.2" font-weight="700" fill="#111111">日常循环</text>
-  <text x="304" y="18" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.8" fill="#666668">LOOP</text>
+  <rect x="224" y="2" width="114" height="25" fill="#f5f5f4" stroke="#111111" stroke-width="1.5"/>
+  <text x="237" y="18.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="11.2" font-weight="700" fill="#111111">找到我</text>
+  <text x="280" y="18" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.6" fill="#666668">CONTACT</text>
 
-  <rect x="448" y="2" width="10" height="154" fill="url(#r3-light-dots)"/>
+  <rect x="448" y="2" width="10" height="190" fill="url(#r3-light-dots)"/>
 
-  <text x="252" y="57" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="10" fill="#666668">01</text>
-  <text x="276" y="57" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="12.6" fill="#111111">写代码 / 啃 Go 与 Agent</text>
+  <text x="242" y="51" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.8" letter-spacing="0.8" fill="#666668">EMAIL</text>
+  <text x="242" y="68" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="11.6" font-weight="700" fill="#111111">xux9278@gmail.com</text>
 
-  <text x="252" y="83" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="10" fill="#666668">02</text>
-  <text x="276" y="83" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="12.6" fill="#111111">看番、看漫画</text>
+  <line x1="242" y1="79" x2="436" y2="79" stroke="#dcdcdc" stroke-width="0.8"/>
 
-  <text x="252" y="109" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="10" fill="#666668">03</text>
-  <text x="276" y="109" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="12.6" fill="#111111">听完整张专辑</text>
+  <text x="242" y="98" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.8" letter-spacing="0.8" fill="#666668">GITHUB</text>
+  <text x="242" y="114" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="11.2" fill="#2c2c2e">github.com/wax0629</text>
 
-  <text x="252" y="135" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="10" fill="#666668">04</text>
-  <text x="276" y="135" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="12.6" fill="#2c2c2e">重构昨天的自己</text>
+  <line x1="242" y1="125" x2="436" y2="125" stroke="#dcdcdc" stroke-width="0.8"/>
 
-  <rect x="2" y="2" width="456" height="154" fill="none" stroke="#111111" stroke-width="2.2"/>
+  <text x="242" y="143" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.8" letter-spacing="0.8" fill="#666668">OPEN TO</text>
+  <text x="242" y="160" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="11.4" fill="#2c2c2e">欢迎聊 Go / Agent / 有趣想法</text>
+
+  <text x="438" y="180" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="9.6" fill="#666668">点击发邮件 ↗</text>
+
+  <rect x="2" y="2" width="456" height="190" fill="none" stroke="#111111" stroke-width="2.2"/>
 </svg>

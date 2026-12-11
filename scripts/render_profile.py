@@ -355,12 +355,12 @@ def manga_tone_defs(t: dict[str, str], pfx: str) -> str:
 
 
 def render_right_01_profile_svg(mode: str, cfg: dict[str, Any]) -> str:
-    """Right Panel 01: 作者档案."""
+    """Right Panel 01: Compact 作者档案 (single-line personal intro)."""
     t = THEMES[mode]
     p = cfg["profile"]
-    lines = (p.get("bio_lines") or []) + ["", "", "", ""]
-    W, H = 460, 206
-    fy, fh = 18, 182
+    bio = p.get("bio") or (p.get("bio_lines") or [""])[0]
+    W, H = 460, 148
+    fy, fh = 18, 124
     pfx = f"r1-{mode}"
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="{esc(p['handle'])} — Author Profile">
   <defs>{manga_tone_defs(t, pfx)}</defs>
@@ -368,32 +368,54 @@ def render_right_01_profile_svg(mode: str, cfg: dict[str, Any]) -> str:
   <rect x="2" y="{fy}" width="{W - 4}" height="{fh}" fill="{t['panel_bg']}"/>
   <rect x="{W - 14}" y="{fy}" width="12" height="{fh}" fill="url(#{pfx}-dots)"/>
 
-  <rect x="2" y="{fy}" width="94" height="26" fill="{t['tag_bg']}"/>
-  <text x="49" y="{fy + 17}" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="{t['tag_fg']}">{esc(p['badge'])}</text>
-  <text x="108" y="{fy + 17}" font-family="{FONT_MONO}" font-size="9.5" letter-spacing="1.4" fill="{t['muted']}">{esc(p['meta'])}</text>
+  <rect x="2" y="{fy}" width="94" height="25" fill="{t['tag_bg']}"/>
+  <text x="49" y="{fy + 16.5}" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="{t['tag_fg']}">{esc(p['badge'])}</text>
+  <text x="108" y="{fy + 16.5}" font-family="{FONT_MONO}" font-size="9.5" letter-spacing="1.4" fill="{t['muted']}">{esc(p['meta'])}</text>
 
   <text x="20" y="{fy + 58}" font-family="{FONT_SANS}" font-size="25" font-weight="800" letter-spacing="0.4" fill="{t['ink']}">{esc(p['handle'])}</text>
-  <text x="144" y="{fy + 57}" font-family="{FONT_MONO}" font-size="12" fill="{t['muted']}">{esc(p['alias'])}</text>
+  <text x="144" y="{fy + 57}" font-family="{FONT_MONO}" font-size="12.5" fill="{t['muted']}">{esc(p['alias'])}</text>
   <line x1="20" y1="{fy + 70}" x2="{W - 24}" y2="{fy + 70}" stroke="{t['ink']}" stroke-width="1.2"/>
 
-  <text x="20" y="{fy + 96}" font-family="{FONT_SANS}" font-size="13.2" fill="{t['ink']}">{esc(lines[0])}</text>
-  <text x="20" y="{fy + 118}" font-family="{FONT_SANS}" font-size="13.2" fill="{t['ink']}">{esc(lines[1])}</text>
-  <text x="20" y="{fy + 145}" font-family="{FONT_SANS}" font-size="12.4" fill="{t['ink_soft']}">{esc(lines[2])}</text>
-  <text x="20" y="{fy + 165}" font-family="{FONT_SANS}" font-size="12.4" fill="{t['ink_soft']}">{esc(lines[3])}</text>
+  <text x="20" y="{fy + 98}" font-family="{FONT_SANS}" font-size="12.4" fill="{t['ink_soft']}">{esc(bio)}</text>
 
   <rect x="2" y="{fy}" width="{W - 4}" height="{fh}" fill="none" stroke="{t['border']}" stroke-width="2.2"/>
 </svg>
 """
 
 
+def _estimate_tag_width(label: str) -> float:
+    w = 18.0
+    for ch in label:
+        w += 10.6 if ord(ch) > 127 else 6.2
+    return w
+
+
 def render_right_02_eri_svg(mode: str, cfg: dict[str, Any]) -> str:
-    """Right Panel 02: Clickable current-arc panel spotlighting Eri."""
+    """Right Panel 02: Expanded clickable flagship panel spotlighting Eri."""
     t = THEMES[mode]
     m = cfg["mainline"]
     lines = (m.get("desc_lines") or []) + ["", ""]
-    W, H = 460, 192
-    fy, fh = 2, 184
+    tags = m.get("tags") or []
+    W, H = 460, 214
+    fy, fh = 2, 206
     pfx = f"r2-{mode}"
+
+    # Render crisp manga-outline tech tags row
+    tag_nodes: list[str] = []
+    tx = 20.0
+    ty = fy + 123
+    for tag in tags:
+        tw = _estimate_tag_width(tag)
+        if tx + tw > W - 20:
+            break
+        tag_nodes.append(
+            f'  <rect x="{tx:.1f}" y="{ty}" width="{tw:.1f}" height="21" fill="{t["subtle_bg"]}" stroke="{t["rule"]}" stroke-width="1"/>'
+        )
+        tag_nodes.append(
+            f'  <text x="{tx + tw / 2:.1f}" y="{ty + 14}" text-anchor="middle" font-family="{FONT_MONO}" font-size="9.6" fill="{t["ink_soft"]}">{esc(tag)}</text>'
+        )
+        tx += tw + 7.0
+
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Current Mainline — {esc(m['project'])}">
   <defs>{manga_tone_defs(t, pfx)}</defs>
 
@@ -407,18 +429,20 @@ def render_right_02_eri_svg(mode: str, cfg: dict[str, Any]) -> str:
   <path d="M 244 {fy + 8} H 442 V {fy + 30} H 244 L 234 {fy + 19} Z" fill="{t['subtle_bg']}" stroke="{t['ink']}" stroke-width="1.2"/>
   <text x="344" y="{fy + 22.5}" text-anchor="middle" font-family="{FONT_SANS}" font-size="10.2" fill="{t['ink_soft']}">{esc(m['note'])}</text>
 
-  <text x="20" y="{fy + 59}" font-family="{FONT_SANS}" font-size="22" font-weight="800" fill="{t['ink']}">{esc(m['project'])}</text>
-  <text x="58" y="{fy + 57.5}" font-family="{FONT_MONO}" font-size="11" fill="{t['muted']}">{esc(m['tagline'])}</text>
-  <text x="{W - 20}" y="{fy + 57.5}" text-anchor="end" font-family="{FONT_MONO}" font-size="10.2" font-weight="700" fill="{t['ink']}"><tspan fill="{t['accent']}">●</tspan> {esc(m['status'])}</text>
+  <text x="20" y="{fy + 58}" font-family="{FONT_SANS}" font-size="22" font-weight="800" fill="{t['ink']}">{esc(m['project'])}</text>
+  <text x="58" y="{fy + 56.5}" font-family="{FONT_MONO}" font-size="11" fill="{t['muted']}">{esc(m['tagline'])}</text>
+  <text x="{W - 20}" y="{fy + 56.5}" text-anchor="end" font-family="{FONT_MONO}" font-size="10.2" font-weight="700" fill="{t['ink']}"><tspan fill="{t['accent']}">●</tspan> {esc(m['status'])}</text>
 
-  <line x1="20" y1="{fy + 70}" x2="{W - 20}" y2="{fy + 70}" stroke="{t['rule']}" stroke-width="0.9"/>
+  <line x1="20" y1="{fy + 69}" x2="{W - 20}" y2="{fy + 69}" stroke="{t['rule']}" stroke-width="0.9"/>
 
-  <text x="20" y="{fy + 95}" font-family="{FONT_SANS}" font-size="13" fill="{t['ink']}">{esc(lines[0])}</text>
-  <text x="20" y="{fy + 117}" font-family="{FONT_SANS}" font-size="13" fill="{t['ink']}">{esc(lines[1])}</text>
+  <text x="20" y="{fy + 92}" font-family="{FONT_SANS}" font-size="12.8" fill="{t['ink']}">{esc(lines[0])}</text>
+  <text x="20" y="{fy + 112}" font-family="{FONT_SANS}" font-size="12.8" fill="{t['ink']}">{esc(lines[1])}</text>
 
-  <rect x="20" y="{fy + 135}" width="134" height="28" fill="{t['tag_bg']}"/>
-  <text x="87" y="{fy + 153}" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{t['tag_fg']}">{esc(m['cta'])}</text>
-  <text x="168" y="{fy + 153}" font-family="{FONT_SANS}" font-size="11.5" fill="{t['muted']}">{esc(m['cta_hint'])}</text>
+{chr(10).join(tag_nodes)}
+
+  <rect x="20" y="{fy + 157}" width="134" height="28" fill="{t['tag_bg']}"/>
+  <text x="87" y="{fy + 175}" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{t['tag_fg']}">{esc(m['cta'])}</text>
+  <text x="168" y="{fy + 175}" font-family="{FONT_SANS}" font-size="11.5" fill="{t['muted']}">{esc(m['cta_hint'])}</text>
 
   <rect x="2" y="{fy}" width="{W - 4}" height="{fh}" fill="none" stroke="{t['border']}" stroke-width="2.2"/>
 </svg>
@@ -426,16 +450,16 @@ def render_right_02_eri_svg(mode: str, cfg: dict[str, Any]) -> str:
 
 
 def render_right_03_gear_svg(mode: str, cfg: dict[str, Any]) -> str:
-    """Right Panel 03: 常用武器 & 日常循环."""
+    """Right Panel 03: 常用武器 & 找到我 (Stack + Contact)."""
     t = THEMES[mode]
     g = cfg["gear"]
-    lp = cfg["loop"]
-    focus = (g.get("focus_lines") or []) + ["", ""]
-    items = (lp.get("items") or []) + ["", "", "", ""]
-    W, H = 460, 162
-    fy, fh = 2, 154
+    c = cfg["contact"]
+    focus = (g.get("focus_lines") or []) + ["", "", ""]
+    W, H = 460, 198
+    fy, fh = 2, 190
+    split_x = 224
     pfx = f"r3-{mode}"
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Stack and Daily Loop">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Stack and Contact">
   <defs>{manga_tone_defs(t, pfx)}</defs>
 
   <rect x="2" y="{fy}" width="{W - 4}" height="{fh}" fill="{t['panel_bg']}"/>
@@ -444,35 +468,40 @@ def render_right_03_gear_svg(mode: str, cfg: dict[str, Any]) -> str:
   <text x="15" y="{fy + 16.5}" font-family="{FONT_SANS}" font-size="11.2" font-weight="700" fill="{t['ink']}">{esc(g['badge'])}</text>
   <text x="72" y="{fy + 16}" font-family="{FONT_MONO}" font-size="8.8" fill="{t['muted']}">{esc(g['badge_en'])}</text>
 
-  <rect x="18" y="{fy + 41}" width="60" height="28" fill="{t['tag_bg']}"/>
-  <text x="48" y="{fy + 59.5}" text-anchor="middle" font-family="{FONT_MONO}" font-size="13.5" font-weight="700" fill="{t['tag_fg']}">{esc(g['primary_lang'])}</text>
+  <rect x="18" y="{fy + 42}" width="60" height="28" fill="{t['tag_bg']}"/>
+  <text x="48" y="{fy + 60.5}" text-anchor="middle" font-family="{FONT_MONO}" font-size="13.5" font-weight="700" fill="{t['tag_fg']}">{esc(g['primary_lang'])}</text>
 
-  <rect x="88" y="{fy + 41}" width="82" height="28" fill="none" stroke="{t['ink']}" stroke-width="1.8"/>
-  <text x="129" y="{fy + 59.5}" text-anchor="middle" font-family="{FONT_MONO}" font-size="13.5" font-weight="700" fill="{t['ink']}">{esc(g['secondary_lang'])}</text>
+  <rect x="88" y="{fy + 42}" width="82" height="28" fill="none" stroke="{t['ink']}" stroke-width="1.8"/>
+  <text x="129" y="{fy + 60.5}" text-anchor="middle" font-family="{FONT_MONO}" font-size="13.5" font-weight="700" fill="{t['ink']}">{esc(g['secondary_lang'])}</text>
 
-  <text x="18" y="{fy + 96}" font-family="{FONT_SANS}" font-size="11.5" font-weight="600" fill="{t['muted']}">{esc(g['focus_label'])}</text>
-  <text x="18" y="{fy + 117}" font-family="{FONT_SANS}" font-size="12.2" fill="{t['ink']}">{esc(focus[0])}</text>
-  <text x="18" y="{fy + 136}" font-family="{FONT_SANS}" font-size="12.2" fill="{t['ink_soft']}">{esc(focus[1])}</text>
+  <text x="18" y="{fy + 98}" font-family="{FONT_SANS}" font-size="11.2" font-weight="600" fill="{t['muted']}">{esc(g['focus_label'])}</text>
+  <line x1="18" y1="{fy + 106}" x2="{split_x - 18}" y2="{fy + 106}" stroke="{t['rule']}" stroke-width="0.9"/>
+  <text x="18" y="{fy + 127}" font-family="{FONT_SANS}" font-size="11.8" fill="{t['ink']}">{esc(focus[0])}</text>
+  <text x="18" y="{fy + 149}" font-family="{FONT_SANS}" font-size="11.8" fill="{t['ink_soft']}">{esc(focus[1])}</text>
+  <text x="18" y="{fy + 171}" font-family="{FONT_SANS}" font-size="11.8" fill="{t['ink_soft']}">{esc(focus[2])}</text>
 
-  <line x1="234" y1="{fy}" x2="234" y2="{fy + fh}" stroke="{t['border']}" stroke-width="1.8"/>
+  <line x1="{split_x}" y1="{fy}" x2="{split_x}" y2="{fy + fh}" stroke="{t['border']}" stroke-width="1.8"/>
 
-  <rect x="234" y="{fy}" width="110" height="25" fill="{t['subtle_bg']}" stroke="{t['border']}" stroke-width="1.5"/>
-  <text x="247" y="{fy + 16.5}" font-family="{FONT_SANS}" font-size="11.2" font-weight="700" fill="{t['ink']}">{esc(lp['badge'])}</text>
-  <text x="304" y="{fy + 16}" font-family="{FONT_MONO}" font-size="8.8" fill="{t['muted']}">{esc(lp['badge_en'])}</text>
+  <rect x="{split_x}" y="{fy}" width="114" height="25" fill="{t['subtle_bg']}" stroke="{t['border']}" stroke-width="1.5"/>
+  <text x="{split_x + 13}" y="{fy + 16.5}" font-family="{FONT_SANS}" font-size="11.2" font-weight="700" fill="{t['ink']}">{esc(c['badge'])}</text>
+  <text x="{split_x + 56}" y="{fy + 16}" font-family="{FONT_MONO}" font-size="8.6" fill="{t['muted']}">{esc(c['badge_en'])}</text>
 
   <rect x="{W - 12}" y="{fy}" width="10" height="{fh}" fill="url(#{pfx}-dots)"/>
 
-  <text x="252" y="{fy + 55}" font-family="{FONT_MONO}" font-size="10" fill="{t['muted']}">01</text>
-  <text x="276" y="{fy + 55}" font-family="{FONT_SANS}" font-size="12.6" fill="{t['ink']}">{esc(items[0])}</text>
+  <text x="{split_x + 18}" y="{fy + 49}" font-family="{FONT_MONO}" font-size="8.8" letter-spacing="0.8" fill="{t['muted']}">EMAIL</text>
+  <text x="{split_x + 18}" y="{fy + 66}" font-family="{FONT_MONO}" font-size="11.6" font-weight="700" fill="{t['ink']}">{esc(c['email'])}</text>
 
-  <text x="252" y="{fy + 81}" font-family="{FONT_MONO}" font-size="10" fill="{t['muted']}">02</text>
-  <text x="276" y="{fy + 81}" font-family="{FONT_SANS}" font-size="12.6" fill="{t['ink']}">{esc(items[1])}</text>
+  <line x1="{split_x + 18}" y1="{fy + 77}" x2="{W - 24}" y2="{fy + 77}" stroke="{t['rule']}" stroke-width="0.8"/>
 
-  <text x="252" y="{fy + 107}" font-family="{FONT_MONO}" font-size="10" fill="{t['muted']}">03</text>
-  <text x="276" y="{fy + 107}" font-family="{FONT_SANS}" font-size="12.6" fill="{t['ink']}">{esc(items[2])}</text>
+  <text x="{split_x + 18}" y="{fy + 96}" font-family="{FONT_MONO}" font-size="8.8" letter-spacing="0.8" fill="{t['muted']}">GITHUB</text>
+  <text x="{split_x + 18}" y="{fy + 112}" font-family="{FONT_MONO}" font-size="11.2" fill="{t['ink_soft']}">{esc(c['github'])}</text>
 
-  <text x="252" y="{fy + 133}" font-family="{FONT_MONO}" font-size="10" fill="{t['muted']}">04</text>
-  <text x="276" y="{fy + 133}" font-family="{FONT_SANS}" font-size="12.6" fill="{t['ink_soft']}">{esc(items[3])}</text>
+  <line x1="{split_x + 18}" y1="{fy + 123}" x2="{W - 24}" y2="{fy + 123}" stroke="{t['rule']}" stroke-width="0.8"/>
+
+  <text x="{split_x + 18}" y="{fy + 141}" font-family="{FONT_MONO}" font-size="8.8" letter-spacing="0.8" fill="{t['muted']}">OPEN TO</text>
+  <text x="{split_x + 18}" y="{fy + 158}" font-family="{FONT_SANS}" font-size="11.4" fill="{t['ink_soft']}">{esc(c['open_to'])}</text>
+
+  <text x="{W - 22}" y="{fy + 178}" text-anchor="end" font-family="{FONT_SANS}" font-size="9.6" fill="{t['muted']}">{esc(c['cta_hint'])}</text>
 
   <rect x="2" y="{fy}" width="{W - 4}" height="{fh}" fill="none" stroke="{t['border']}" stroke-width="2.2"/>
 </svg>
