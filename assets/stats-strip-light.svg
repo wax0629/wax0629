@@ -405,6 +405,7 @@
   <rect x="428.7" y="82.2" width="6.0" height="6.0" rx="0.5" fill="url(#st-light-lv1)" stroke="rgba(17,17,17,0.16)" stroke-width="0.45"/>
   <rect x="428.7" y="89.7" width="6.0" height="6.0" rx="0.5" fill="url(#st-light-lv1)" stroke="rgba(17,17,17,0.16)" stroke-width="0.45"/>
   <rect x="436.3" y="45.0" width="6.0" height="6.0" rx="0.5" fill="url(#st-light-lv1)" stroke="rgba(17,17,17,0.16)" stroke-width="0.45"/>
+  <rect x="436.3" y="52.5" width="6.0" height="6.0" rx="0.5" fill="#f5f5f3" stroke="#ddddda" stroke-width="0.45"/>
 
   <text x="38" y="106.2" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif" font-size="7.8" fill="#666668">每 6 小时自动同步</text>
   <text x="376.0" y="106.2" text-anchor="end" font-family="'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.2" fill="#666668">Less</text>
